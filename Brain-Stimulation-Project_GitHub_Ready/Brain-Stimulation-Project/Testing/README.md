@@ -1,2 +1,12 @@
-# Testing and validation
-Start with non-human bench setups only. Record project revision, test date, instruments, supply conditions, load, acceptance criteria, measurements, photographs, and reviewer. PCB factory continuity checks are not system-level or human-safety validation. See `BENCH_TEST_TEMPLATE.md`.
+# Testing and Simulation
+
+This directory contains LTspice simulation files and screenshots documenting the circuit simulations developed for the four-channel temporal interference (TI) brain stimulation prototype.
+
+## Contents
+
+- **LTspice simulations:** Circuit schematics and associated simulation files used to evaluate circuit behavior and design performance.
+- **Simulation images:** Screenshots of simulation waveforms, frequency responses, and other circuit analysis results.
+
+The simulation files can be opened and run using LTspice. The accompanying images provide visual references for the simulation results.
+
+Simulation results are intended to support engineering design verification and do not constitute clinical or human-use validation.

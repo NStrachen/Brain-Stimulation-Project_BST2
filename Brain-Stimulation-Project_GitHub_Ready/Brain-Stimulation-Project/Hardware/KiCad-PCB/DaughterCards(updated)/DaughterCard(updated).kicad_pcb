@@ -22151,6 +22151,14 @@
 		(uuid "17aa7302-d895-4ea8-a622-57ddf5694a13")
 	)
 	(segment
+		(start 149.5 118.5)
+		(end 151.5125 118.5)
+		(width 0.2)
+		(layer "F.Cu")
+		(net "/ISO_3V3")
+		(uuid "186a229d-1a40-4457-89a1-bc0e69fc0d6f")
+	)
+	(segment
 		(start 126.525 108.475)
 		(end 129 108.475)
 		(width 0.3)
@@ -22173,6 +22181,14 @@
 		(layer "F.Cu")
 		(net "/ISO_3V3")
 		(uuid "41a5220b-9299-4e05-b080-3cf4ec1c88b7")
+	)
+	(segment
+		(start 151.5125 118.5)
+		(end 151.5625 118.55)
+		(width 0.2)
+		(layer "F.Cu")
+		(net "/ISO_3V3")
+		(uuid "47c3fbaf-c1ec-4b4c-a57a-6016618884ed")
 	)
 	(segment
 		(start 122.5 105)

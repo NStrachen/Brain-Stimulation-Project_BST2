@@ -38,16 +38,3 @@ An engineering research project exploring an isolated microcontroller-controlled
 | `Testing/` | Non-human bench test plans and results |
 | `BOM/` | Bill of materials and procurement records |
 | `.github/` | Contribution and issue templates |
-
-## Getting started
-1. See [`GETTING_STARTED.md`](GETTING_STARTED.md) for importing and sharing this package.
-2. Add the authentic **KiCad** project `.kicad_pro`, `.kicad_sch`, `.kicad_pcb` together in `Hardware/KiCad-PCB/`.
-3. Add actual **LTspice** `.asc` and custom device models in `Hardware/LTspice/`.
-4. Add verified ESP32-S3 and RP2040 firmware with their build configurations.
-5. Open issues for missing/unfinished features, and keep measured results distinct from planned work.
-
-## Safety
-This repository documents unfinished experimental hardware. Never treat a simulation, PCB screenshot, firmware draft, or manufacturing electrical test as evidence of safety for human use. The filter and analog output stage require independent review, appropriate protection, and documented bench verification before any further application.
-
-## Collaboration
-Keep the repository **private** initially. GitHub → Settings → Collaborators → Add people to share with an instructor or teammates. Use branches and pull requests to review changes. Do not commit credentials, personal information or procurement payment details.
