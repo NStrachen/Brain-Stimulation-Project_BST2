@@ -5,7 +5,6 @@ This directory contains circuit simulations developed to support the design and 
 ## Directory Structure
 
 | Folder | Description |
-|---|---|
 | `15_to_3v3(ltspice)` | Buck converter simulation for low-voltage power regulation. |
 | `Dac_to_Howland(ltspice)` | Simulation of the analog signal-conditioning and Howland current generation circuitry. |
 
@@ -28,9 +27,3 @@ The LTspice simulations were developed to evaluate the following design characte
 3. Ensure that any required `.lib`, `.sub`, and `.asy` model files are available.
 4. Run the corresponding transient or AC analysis.
 5. Inspect the voltage and current waveforms using the waveform viewer.
-
-## Simulation Limitations
-
-Simulation results depend on component models, resistor tolerances, supply voltages, and load assumptions. Actual hardware performance may differ due to PCB parasitics, component variations, and other nonideal effects.
-
-Simulation results should be compared against experimental measurements obtained using controlled laboratory test loads.
