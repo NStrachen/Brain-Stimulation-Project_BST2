@@ -30,6 +30,7 @@ static uint16_t limit_amp(uint16_t a) {
 static void make_status(void) {
     uint32_t f = g_frequency_mhz; 
     uint16_t a = g_amplitude_ua;
+
     tx[0] = (uint8_t)f;
     tx[1] = (uint8_t)(f >> 8);
     tx[2] = (uint8_t)(f >> 16);
@@ -74,7 +75,7 @@ static void apply(void) {
         g_enable = (rx[8] != 0); 
         break;
 
-    case 0x07:  // simulation keepalive: no enable side effect
+    case 0x07:  // keepalive
         if (rx_count != 1) return;
         break;
 
@@ -98,7 +99,9 @@ static void handler(i2c_inst_t *port, i2c_slave_event_t event) {
 
         if(rx_count == 0) {
             status_selected = (c == 0x06);
-            if(status_selected) make_status();
+
+            if(status_selected) 
+                make_status();
         }
 
         if(rx_count < sizeof(rx)) {
@@ -131,10 +134,12 @@ uint8_t app_i2c_slave_address(void) {
 
 void app_i2c_slave_init(void) {
     address = I2C_SLAVE_ADDRESS;
+
     gpio_set_function(PIN_SDA,GPIO_FUNC_I2C);
     gpio_set_function(PIN_SCL,GPIO_FUNC_I2C);
     gpio_disable_pulls(PIN_SDA);
     gpio_disable_pulls(PIN_SCL);
+    
     i2c_init(i2c0,I2C_SPEED);
     i2c_slave_init(i2c0,address,handler);
 }

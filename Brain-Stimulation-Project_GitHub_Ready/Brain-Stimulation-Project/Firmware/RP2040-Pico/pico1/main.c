@@ -32,34 +32,47 @@ static void core1_sample_loop(void) {
     uint32_t phase = 0;
     uint32_t next = time_us_32();
     bool was_active = false;
+
     for (;;) {
         if (!output_permitted || timing_fault) {
+
             if (was_active) {
                 spi_dac_powerdown();
                 was_active = false;
                 phase = 0;
             }
+
             next = time_us_32();
             tight_loop_contents();
             continue;
         }
+
         uint32_t now = time_us_32();
-        if ((int32_t)(now - next) < 0) continue;
+
+        if ((int32_t)(now - next) < 0) 
+            continue;
 
         if ((int32_t)(now - next) > 8) {
             missed_deadlines++;
             timing_fault = true;
             continue;
         }
+
         next += (1000000u / SAMPLE_HZ);
         phase += sample_phase_step;
+
         uint8_t w = g_waveform;
-        if (w >= WAVE_TYPE_COUNT) w = WAVE_SINE;
+
+        if (w >= WAVE_TYPE_COUNT) 
+            w = WAVE_SINE;
+
         uint16_t lut = lut_table[w][phase >> LUT_SHIFT];
         uint16_t code = centered_code(lut, gain_q16);
+
         spi_dac_write_bench(code);
         was_active = true;
         latest_code = code;
+
         sample_count++;
     }
 }
@@ -108,13 +121,17 @@ int main(void) {
         uint32_t last_cmd_ms = g_last_cmd_ms;
         uint32_t now_ms = to_ms_since_boot(get_absolute_time());
         uint64_t now_us = time_us_64();
+
         bool expired = (uint32_t)(now_ms - last_cmd_ms) > SIM_HEARTBEAT_TIMEOUT_MS;
-        if (expired) g_enable = false;
+
+        if (expired) 
+            g_enable = false;
 
         uint32_t f = g_frequency_mhz;
         if (f < FREQ_MIN_MHZ || f > FREQ_MAX_MHZ) {
             g_enable = false;
         }
+
         if (f != previous_frequency) {
             previous_frequency = f;
             sample_phase_step = phase_inc(f);
@@ -133,6 +150,7 @@ int main(void) {
         }
         output_permitted = g_enable && !expired && !timing_fault &&
                            f >= FREQ_MIN_MHZ && f <= FREQ_MAX_MHZ;
+                           
         g_fault = (expired ? FAULT_TIMEOUT : 0u) |
                   (timing_fault ? FAULT_SAMPLE_TIMING : 0u);
 

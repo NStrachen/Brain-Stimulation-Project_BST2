@@ -35,6 +35,7 @@ static inline uint16_t centered_code(uint16_t lut,uint32_t gain) {
 }
 
 typedef struct {uint64_t amplitude_q16;} envelope_t;
+
 static inline void envelope_step(envelope_t *e,uint16_t target_ua,uint32_t dt_us){
     if(target_ua > REQUEST_MAX_UA){
         target_ua = REQUEST_MAX_UA;

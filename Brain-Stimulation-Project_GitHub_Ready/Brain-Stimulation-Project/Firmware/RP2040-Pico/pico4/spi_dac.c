@@ -26,5 +26,10 @@ void spi_dac_init(void) {
     gpio_set_function(PIN_MOSI, GPIO_FUNC_SPI);
     spi_dac_powerdown();
 }
-void spi_dac_powerdown(void) { transfer(0x01u, DAC_MID); } /* high-Z */
-void spi_dac_write_bench(uint16_t code) { transfer(0x00u, code); }
+void spi_dac_powerdown(void) { 
+    transfer(0x01u, DAC_MID); 
+} /* high-Z */
+
+void spi_dac_write_bench(uint16_t code) { 
+    transfer(0x00u, code); 
+}
