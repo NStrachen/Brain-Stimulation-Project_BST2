@@ -145,6 +145,19 @@ static void command_task(void *ctx)
             }
         }
 
+        /* Stop all outputs if the web page disconnects. */
+        if (!ble_link_connected && bus_ready) {
+            for (int ch = 0; ch < DDS_CHANNELS; ch++) {
+                if (output_active[ch]) {
+                    output_active[ch] = false;
+                    esp_err_t off = dds_set_enabled(ch, false);
+                    if (off != ESP_OK) {
+                        ESP_LOGE(TAG, "CH%d stop failed: %s", ch + 1, esp_err_to_name(off));
+                    }
+                }
+            }
+        }
+
         TickType_t now = xTaskGetTickCount();
 
         if ((now - last_check) >=
