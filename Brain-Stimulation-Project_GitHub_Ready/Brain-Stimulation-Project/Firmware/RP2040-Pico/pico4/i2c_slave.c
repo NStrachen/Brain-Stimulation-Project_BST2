@@ -8,6 +8,8 @@
 static uint8_t address;
 static uint8_t rx[16],tx[9];
 static unsigned rx_count = 0, tx_count = 0;
+// Kept across the repeated START between the status command and the read.
+static bool status_selected = false;
 
 static uint32_t read32(const uint8_t *p) {
     return (uint32_t)p[0] | ((uint32_t)p[1]<<8) | ((uint32_t)p[2]<<16) | ((uint32_t)p[3]<<24);
@@ -94,8 +96,9 @@ static void handler(i2c_inst_t *port, i2c_slave_event_t event) {
     case I2C_SLAVE_RECEIVE: {
         uint8_t c = i2c_read_byte_raw(port);
 
-        if((rx_count == 0) && (c == 0x06)) {
-            make_status();
+        if(rx_count == 0) {
+            status_selected = (c == 0x06);
+            if(status_selected) make_status();
         }
 
         if(rx_count < sizeof(rx)) {
@@ -110,13 +113,12 @@ static void handler(i2c_inst_t *port, i2c_slave_event_t event) {
     }
 
     case I2C_SLAVE_REQUEST:
-        i2c_write_byte_raw(port, rx_count && (rx[0] == 0x06) && (tx_count < 9) ? tx[tx_count++] : 0xff);
+        i2c_write_byte_raw(port, status_selected && (tx_count < 9) ? tx[tx_count++] : 0xff);
         break;
 
     case I2C_SLAVE_FINISH:
         if(rx_count && rx_count <= sizeof(rx) && rx[0] != 0x06) apply();
         rx_count = 0; 
-        tx_count = 0; 
         break;
 
     default: 

@@ -104,9 +104,11 @@ int main(void) {
     uint32_t previous_frequency = UINT32_MAX;
 
     while (true) {
+        // Read before the clock, so an I2C interrupt in between cannot fake a timeout.
+        uint32_t last_cmd_ms = g_last_cmd_ms;
         uint32_t now_ms = to_ms_since_boot(get_absolute_time());
         uint64_t now_us = time_us_64();
-        bool expired = (uint32_t)(now_ms - g_last_cmd_ms) > SIM_HEARTBEAT_TIMEOUT_MS;
+        bool expired = (uint32_t)(now_ms - last_cmd_ms) > SIM_HEARTBEAT_TIMEOUT_MS;
         if (expired) g_enable = false;
 
         uint32_t f = g_frequency_mhz;
