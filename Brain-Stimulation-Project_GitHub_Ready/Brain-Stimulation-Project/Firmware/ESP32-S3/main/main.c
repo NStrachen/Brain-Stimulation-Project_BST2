@@ -32,9 +32,13 @@ static const ble_uuid128_t tx_uuid=BLE_UUID128_INIT(0x9e,0xca,0xdc,0x24,0x0e,0xe
 
 static void reply(const char *msg) {
     ESP_LOGI(TAG,"%s",msg);
-    if(!notify_enabled || conn_handle==BLE_HS_CONN_HANDLE_NONE) return;
+    if(!notify_enabled || conn_handle==BLE_HS_CONN_HANDLE_NONE) 
+        return;
+
     struct os_mbuf *om=ble_hs_mbuf_from_flat(msg,strlen(msg));
-    if(om) ble_gatts_notify_custom(conn_handle,tx_handle,om);
+
+    if(om) 
+        ble_gatts_notify_custom(conn_handle,tx_handle,om);
 }
 
 static void process_one(char *command) {
@@ -44,7 +48,10 @@ static void process_one(char *command) {
         return;
     }
     if(strcmp(command,"DDS SCAN")==0) {
-        if(!bus_ready) {reply("ERR I2C_BUS_DOWN"); return;}
+        if(!bus_ready) {reply("ERR I2C_BUS_DOWN"); 
+            return;
+        }
+
         for(int i=0;i<DDS_CHANNELS;i++) {
             esp_err_t rc=dds_refresh(i);
             snprintf(line,sizeof(line),"CH%d 0x%02X %s",i+1,DDS_BASE_ADDRESS+i,
@@ -52,7 +59,12 @@ static void process_one(char *command) {
         }
         return;
     }
-    if(strncmp(command,"DDS ",4)!=0) {reply("ERR EXPECT DDS <0-3> COMMAND");return;}
+
+    if(strncmp(command,"DDS ",4)!=0) {
+        reply("ERR EXPECT DDS <0-3> COMMAND");
+        return;
+    }
+
     char *p=command+4;
     if(strcmp(p,"ALL STATUS")==0) {
         for(int i=0;i<DDS_CHANNELS;i++) {
@@ -61,45 +73,74 @@ static void process_one(char *command) {
         }
         return;
     }
-    if(p[0]<'0'||p[0]>'3'||p[1]!=' ') {reply("ERR CHANNEL 0..3");return;}
+    if(p[0]<'0'||p[0]>'3'||p[1]!=' ') {
+        reply("ERR CHANNEL 0..3");
+        return;
+    }
+
     int ch=p[0]-'0'; p+=2;
-    if(!bus_ready) {reply("ERR I2C_BUS_DOWN");return;}
+    if(!bus_ready) {
+        reply("ERR I2C_BUS_DOWN");
+        return;
+    }
+
     esp_err_t rc=ESP_ERR_INVALID_ARG;
     if(strcmp(p,"STATUS")==0) {
-        dds_status_t st={0}; rc=dds_read_status(ch,&st);
+        dds_status_t st={0}; 
+        rc=dds_read_status(ch,&st);
+
         if(rc==ESP_OK) {
             snprintf(line,sizeof(line),"S%d FREQ=%.3f WAVE=%u AMP=%.3f EN=%u FAULT=%u",
                      ch,st.frequency_mHz/1000.0,(unsigned)st.waveform,
                      st.amplitude_uA/1000.0,(unsigned)st.enabled,(unsigned)st.fault);
-            reply(line);return;
+            reply(line);
+            return;
         }
+
     } else if(strncmp(p,"FREQ ",5)==0) {
-        char *end; double hz=strtod(p+5,&end);
+        char *end; 
+        double hz=strtod(p+5,&end);
+
         if(end==p+5 || *end || !isfinite(hz) || hz<500.0 || hz>30000.0) {
             reply("ERR FREQ must be 500..30000 Hz");return;
         }
+
         uint32_t mhz=(uint32_t)llround(hz*1000.0);
         rc=dds_set_frequency(ch,mhz);
+
     } else if(strncmp(p,"AMP ",4)==0) {
-        char *end; double ma=strtod(p+4,&end);
+        char *end; 
+        double ma=strtod(p+4,&end);
         if(end==p+4 || *end || !isfinite(ma) || ma<0.0 || ma>5.0) {
-            reply("ERR AMP must be 0..5 mA (requested, not verified)");return;
+            reply("ERR AMP must be 0..5 mA (requested, not verified)");
+            return;
         }
+
         uint16_t ua=(uint16_t)lround(ma*1000.0);
         rc=dds_set_amplitude(ch,ua);
+
     } else if(strncmp(p,"WAVE ",5)==0) {
         dds_wave_t wave;
-        if(strcmp(p+5,"SINE")==0) wave=DDS_SINE;
-        else if(strcmp(p+5,"SQUARE")==0) wave=DDS_SQUARE;
-        else if(strcmp(p+5,"TRIANGLE")==0) wave=DDS_TRIANGLE;
-        else if(strcmp(p+5,"SAWTOOTH")==0) wave=DDS_SAWTOOTH;
-        else {reply("ERR WAVE SINE|SQUARE|TRIANGLE|SAWTOOTH");return;}
+        if(strcmp(p+5,"SINE")==0) 
+            wave=DDS_SINE;
+        else if(strcmp(p+5,"SQUARE")==0) 
+            wave=DDS_SQUARE;
+        else if(strcmp(p+5,"TRIANGLE")==0) 
+            wave=DDS_TRIANGLE;
+        else if(strcmp(p+5,"SAWTOOTH")==0) 
+            wave=DDS_SAWTOOTH;
+        else {
+            reply("ERR WAVE SINE|SQUARE|TRIANGLE|SAWTOOTH");
+            return;
+        }
+
         rc=dds_set_waveform(ch,wave);
     } else if(strcmp(p,"ON")==0 || strcmp(p,"START")==0 || strcmp(p,"ENABLE")==0) {
         if(!dds_activation_requested_mode()) {
             reply("ERR ACTIVATION_DISABLED");
             return;
         }
+
         rc=dds_set_enabled(ch,true);
         if(rc==ESP_OK) {
             output_active[ch]=true;
@@ -107,16 +148,20 @@ static void process_one(char *command) {
             reply(line);
             return;
         }
+
     } else if(strcmp(p,"OFF")==0 || strcmp(p,"STOP")==0 || strcmp(p,"DISABLE")==0) {
         output_active[ch]=false;
         rc=dds_set_enabled(ch,false);
+
         if(rc==ESP_OK) {
             snprintf(line,sizeof(line),"OK S%d OUTPUT OFF",ch);
             reply(line);
             return;
         }
+
     } else {
-        reply("ERR COMMAND FREQ|AMP|WAVE|STATUS|ON|OFF");return;
+        reply("ERR COMMAND FREQ|AMP|WAVE|STATUS|ON|OFF");
+        return;
     }
 
     if(rc!=ESP_OK) {
@@ -137,8 +182,7 @@ static void command_task(void *ctx)
 
     for (;;) {
 
-        if (xQueueReceive(cmd_queue, &msg,
-                          pdMS_TO_TICKS(50)) == pdTRUE) {
+        if (xQueueReceive(cmd_queue, &msg, pdMS_TO_TICKS(50)) == pdTRUE) {
 
             if (ble_link_connected) {
                 process_one(msg.text);
@@ -160,8 +204,7 @@ static void command_task(void *ctx)
 
         TickType_t now = xTaskGetTickCount();
 
-        if ((now - last_check) >=
-            pdMS_TO_TICKS(DDS_STATUS_INTERVAL_MS)) {
+        if ((now - last_check) >= pdMS_TO_TICKS(DDS_STATUS_INTERVAL_MS)) {
 
             last_check = now;
 
@@ -171,8 +214,7 @@ static void command_task(void *ctx)
                     if (!output_active[ch])
                         continue;
 
-                    esp_err_t rc =
-                        dds_check_connection(ch);
+                    esp_err_t rc = dds_check_connection(ch);
 
                     if (rc != ESP_OK) {
                         ESP_LOGW(
@@ -189,18 +231,31 @@ static void command_task(void *ctx)
 }
 
 static int nus_access(uint16_t conn,uint16_t attr,struct ble_gatt_access_ctxt *ctxt,void *arg) {
-    (void)conn;(void)attr;(void)arg;
+    (void)conn;
+    (void)attr;
+    (void)arg;
+
     if(ctxt->op==BLE_GATT_ACCESS_OP_READ_CHR) {
         const char *s="BrainStim bench-test; hardware checks bypassed";
         return os_mbuf_append(ctxt->om,s,strlen(s))==0?0:BLE_ATT_ERR_INSUFFICIENT_RES;
     }
+
     if(ctxt->op==BLE_GATT_ACCESS_OP_WRITE_CHR) {
         cmd_msg_t msg={0}; size_t n=OS_MBUF_PKTLEN(ctxt->om);
-        if(n==0 || n>=sizeof(msg.text)) return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
-        if(ble_hs_mbuf_to_flat(ctxt->om,msg.text,n,NULL)!=0) return BLE_ATT_ERR_UNLIKELY;
+
+        if(n==0 || n>=sizeof(msg.text)) 
+            return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+        
+        if(ble_hs_mbuf_to_flat(ctxt->om,msg.text,n,NULL)!=0) 
+            return BLE_ATT_ERR_UNLIKELY;
+
         msg.text[n]='\0';
-        while(n && isspace((unsigned char)msg.text[n-1])) msg.text[--n]='\0';
-        if(!cmd_queue || xQueueSend(cmd_queue,&msg,0)!=pdTRUE) return BLE_ATT_ERR_INSUFFICIENT_RES;
+        while(n && isspace((unsigned char)msg.text[n-1])) 
+            msg.text[--n]='\0';
+
+        if(!cmd_queue || xQueueSend(cmd_queue,&msg,0)!=pdTRUE) 
+            return BLE_ATT_ERR_INSUFFICIENT_RES;
+
         return 0;
     }
     return BLE_ATT_ERR_UNLIKELY;
@@ -224,13 +279,26 @@ static int gap_cb(struct ble_gap_event *event,void *arg) {
         case BLE_GAP_EVENT_CONNECT:
             if(event->connect.status==0) {
                 conn_handle=event->connect.conn_handle;notify_enabled=false;ble_link_connected=true;
-            } else advertise();break;
-        case BLE_GAP_EVENT_DISCONNECT:
-            conn_handle=BLE_HS_CONN_HANDLE_NONE;notify_enabled=false;ble_link_connected=false;advertise();break;
-        case BLE_GAP_EVENT_ADV_COMPLETE:advertise();break;
-        case BLE_GAP_EVENT_SUBSCRIBE:
-            if(event->subscribe.attr_handle==tx_handle) notify_enabled=event->subscribe.cur_notify;
+            } else 
+                advertise();
             break;
+
+        case BLE_GAP_EVENT_DISCONNECT:
+            conn_handle=BLE_HS_CONN_HANDLE_NONE;
+            notify_enabled=false;
+            ble_link_connected=false;
+            advertise();
+            break;
+
+        case BLE_GAP_EVENT_ADV_COMPLETE:
+            advertise();
+            break;
+
+        case BLE_GAP_EVENT_SUBSCRIBE:
+            if(event->subscribe.attr_handle==tx_handle) 
+                notify_enabled=event->subscribe.cur_notify;
+            break;
+
         default:break;
     }
     return 0;
@@ -238,18 +306,32 @@ static int gap_cb(struct ble_gap_event *event,void *arg) {
 
 static void advertise(void) {
     struct ble_hs_adv_fields f={0};
+
     f.flags=BLE_HS_ADV_F_DISC_GEN|BLE_HS_ADV_F_BREDR_UNSUP;
     f.uuids128=&svc_uuid; f.num_uuids128=1; f.uuids128_is_complete=1;
+
     int rc=ble_gap_adv_set_fields(&f);
-    if(rc!=0) { ESP_LOGE(TAG,"Advertising fields error %d",rc); return; }
+
+    if(rc!=0) { 
+        ESP_LOGE(TAG,"Advertising fields error %d",rc); 
+        return; 
+    }
+
     struct ble_hs_adv_fields scan_rsp={0};
+
     scan_rsp.name=(const uint8_t*)"BS2-CONFIG";
     scan_rsp.name_len=strlen("BS2-CONFIG");
     scan_rsp.name_is_complete=1;
     rc=ble_gap_adv_rsp_set_fields(&scan_rsp);
-    if(rc!=0) { ESP_LOGE(TAG,"Scan response error %d",rc); return; }
+
+    if(rc!=0) { 
+        ESP_LOGE(TAG,"Scan response error %d",rc); 
+        return; 
+    }
+
     struct ble_gap_adv_params p={0};
-    p.conn_mode=BLE_GAP_CONN_MODE_UND;p.disc_mode=BLE_GAP_DISC_MODE_GEN;
+    p.conn_mode=BLE_GAP_CONN_MODE_UND;
+    p.disc_mode=BLE_GAP_DISC_MODE_GEN;
     ble_gap_adv_start(own_addr_type,NULL,BLE_HS_FOREVER,&p,gap_cb,NULL);
 }
 
@@ -302,7 +384,8 @@ void app_main(void) {
 
     rc=dds_bus_init();bus_ready=(rc==ESP_OK);
 
-    if(!bus_ready) ESP_LOGE(TAG,"I2C bus init failed: %s",esp_err_to_name(rc));
+    if(!bus_ready) 
+        ESP_LOGE(TAG,"I2C bus init failed: %s",esp_err_to_name(rc));
 
     cmd_queue=xQueueCreate(12,sizeof(cmd_msg_t));
 
